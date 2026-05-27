@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus|hdc QMS Document Map</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --nx-navy:#1F2336;--nx-red:#B80F2E;--nx-mid:#4F6792;--nx-grey:#9C9D9F;
+  --nx-light:#F2F4F7;--nx-teal:#007D8C;--nx-gold:#C89B3C;--nx-green:#2E7D52;
+  --panel-bg:rgba(31,35,54,0.96);--glass:rgba(255,255,255,0.06);
+  --border:rgba(255,255,255,0.12);--text:#E8EAF0;--muted:#9C9D9F;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0E1018;color:var(--text);overflow:hidden;height:100vh;width:100vw}
+#canvas-container{position:absolute;inset:0}
+canvas{display:block}
+
+/* TOP BAR */
+#topbar{position:absolute;top:0;left:0;right:0;height:56px;background:var(--nx-navy);border-bottom:2px solid var(--nx-red);display:flex;align-items:center;padding:0 16px;gap:12px;z-index:100}
+#logo{font-size:18px;font-weight:700;letter-spacing:-0.5px;color:#fff}
+#logo span{color:var(--nx-red)}
+#topbar-title{font-size:13px;color:var(--muted);margin-left:8px;border-left:1px solid var(--border);padding-left:12px}
+.tb-sep{flex:1}
+#search-wrap{position:relative}
+#search{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:6px;padding:6px 12px 6px 32px;color:#fff;font-size:13px;width:220px;outline:none;transition:border .2s}
+#search:focus{border-color:var(--nx-teal)}
+#search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+.tb-btn{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px;padding:6px 12px;cursor:pointer;transition:background .2s;white-space:nowrap}
+.tb-btn:hover{background:rgba(184,15,46,0.3);border-color:var(--nx-red)}
+.tb-btn.active{background:rgba(184,15,46,0.4);border-color:var(--nx-red)}
+
+/* LEFT PANEL */
+#left-panel{position:absolute;top:56px;left:0;width:260px;height:calc(100vh - 56px);background:var(--panel-bg);border-right:1px solid var(--border);overflow-y:auto;z-index:90;display:flex;flex-direction:column}
+#left-panel::-webkit-scrollbar{width:4px}
+#left-panel::-webkit-scrollbar-track{background:transparent}
+#left-panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.panel-section{padding:12px 14px 8px;border-bottom:1px solid var(--border)}
+.panel-section-title{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.legend-item{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;border-radius:4px;padding:4px 6px;transition:background .15s}
+.legend-item:hover{background:var(--glass)}
+.legend-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.legend-label{font-size:12px;color:var(--text)}
+.legend-count{margin-left:auto;font-size:10px;color:var(--muted);background:rgba(255,255,255,0.07);border-radius:10px;padding:1px 6px}
+
+/* FILTER PILLS */
+.filter-pills{display:flex;flex-wrap:wrap;gap:5px;padding:10px 14px}
+.pill{background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:12px;font-size:11px;color:var(--muted);padding:3px 10px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.pill:hover{border-color:var(--nx-teal);color:#fff}
+.pill.active{background:rgba(0,125,140,0.3);border-color:var(--nx-teal);color:var(--nx-teal)}
+
+/* NODE LIST */
+.node-list{padding:8px 14px;flex:1}
+.node-item{padding:7px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:flex-start;gap:8px;transition:background .15s;margin-bottom:2px}
+.node-item:hover{background:var(--glass)}
+.node-item.selected{background:rgba(184,15,46,0.2);border-left:2px solid var(--nx-red)}
+.node-item-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.node-item-content{}
+.node-item-code{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.5px}
+.node-item-name{font-size:12px;color:var(--text);line-height:1.3}
+
+/* RIGHT PANEL / DETAIL */
+#detail-panel{position:absolute;top:56px;right:0;width:320px;height:calc(100vh - 56px);background:var(--panel-bg);border-left:1px solid var(--border);z-index:90;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+#detail-panel.open{transform:translateX(0)}
+#detail-close{position:absolute;top:12px;right:12px;background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:50%;width:28px;height:28px;cursor:pointer;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;z-index:1}
+#detail-close:hover{background:rgba(184,15,46,0.4)}
+#detail-content{padding:16px;overflow-y:auto;flex:1}
+#detail-content::-webkit-scrollbar{width:4px}
+#detail-content::-webkit-scrollbar-thumb{background:var(--border)}
+.detail-badge{display:inline-block;padding:3px 10px;border-radius:10px;font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px}
+.detail-code{font-size:11px;color:var(--muted);margin-bottom:4px}
+.detail-title{font-size:16px;font-weight:600;color:#fff;margin-bottom:12px;line-height:1.4}
+.detail-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px}
+.detail-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.meta-item{background:var(--glass);border:1px solid var(--border);border-radius:6px;padding:8px 10px}
+.meta-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+.meta-value{font-size:12px;font-weight:500;color:#fff}
+.detail-section{margin-bottom:14px}
+.detail-section-title{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.link-chip{display:inline-flex;align-items:center;gap:4px;background:var(--glass);border:1px solid var(--border);border-radius:4px;padding:4px 8px;font-size:11px;color:var(--text);margin:2px;cursor:pointer;transition:all .15s}
+.link-chip:hover{border-color:var(--nx-teal);color:var(--nx-teal)}
+.suggestion-card{background:rgba(0,125,140,0.12);border:1px solid rgba(0,125,140,0.3);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--text);line-height:1.5}
+.suggestion-card strong{color:var(--nx-teal)}
+.role-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(79,103,146,0.25);border:1px solid rgba(79,103,146,0.4);border-radius:4px;padding:3px 8px;font-size:11px;color:#8BA4CC;margin:2px}
+
+/* HUD / STATS */
+#hud{position:absolute;bottom:16px;left:260px;right:0;display:flex;justify-content:center;gap:12px;z-index:90;pointer-events:none}
+.hud-card{background:rgba(31,35,54,0.9);border:1px solid var(--border);border-radius:8px;padding:8px 14px;text-align:center;backdrop-filter:blur(10px)}
+.hud-value{font-size:20px;font-weight:700;color:#fff;line-height:1}
+.hud-label{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.8px}
+
+/* CONTROLS HINT */
+#controls-hint{position:absolute;bottom:60px;right:16px;background:rgba(31,35,54,0.85);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--muted);z-index:90;line-height:1.8}
+.hint-row{display:flex;gap:8px;align-items:center}
+.hint-key{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:3px;padding:1px 6px;font-size:10px;color:#fff;min-width:20px;text-align:center}
+
+/* LOADING */
+#loading{position:absolute;inset:0;background:#0E1018;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;transition:opacity .5s}
+#loading.fade{opacity:0;pointer-events:none}
+.load-logo{font-size:32px;font-weight:700;color:#fff;margin-bottom:8px}
+.load-logo span{color:var(--nx-red)}
+.load-sub{font-size:13px;color:var(--muted);margin-bottom:32px}
+.load-bar-wrap{width:200px;height:3px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden}
+.load-bar{height:100%;background:linear-gradient(90deg,var(--nx-red),var(--nx-teal));border-radius:2px;width:0;transition:width .3s}
+
+/* TOOLTIP */
+#tooltip{position:absolute;background:rgba(31,35,54,0.97);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;pointer-events:none;z-index:150;display:none;max-width:200px}
+#tooltip-code{font-size:10px;color:var(--muted);margin-bottom:2px}
+#tooltip-name{font-weight:500;color:#fff}
+#tooltip-type{font-size:10px;margin-top:3px}
+
+/* OVERLAP INDICATOR */
+#overlap-panel{position:absolute;top:56px;left:260px;right:0;background:rgba(184,15,46,0.15);border-bottom:1px solid rgba(184,15,46,0.4);padding:8px 16px;z-index:89;display:none;font-size:12px;color:#fff}
+#overlap-panel strong{color:var(--nx-red)}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-logo">nexus<span>|</span>hdc</div>
+  <div class="load-sub">QMS Document Map — Loading 3D Environment</div>
+  <div class="load-bar-wrap"><div class="load-bar" id="load-bar"></div></div>
+</div>
+
+<div id="canvas-container"></div>
+
+<div id="topbar">
+  <div id="logo">nexus<span>|</span>hdc</div>
+  <div id="topbar-title">QMS Document Map — Nexus Plus Theme</div>
+  <div class="tb-sep"></div>
+  <div id="search-wrap">
+    <span id="search-icon">&#128269;</span>
+    <input id="search" type="text" placeholder="Search documents...">
+  </div>
+  <button class="tb-btn active" id="btn-3d" onclick="setView('3d')">3D Cluster</button>
+  <button class="tb-btn" id="btn-radial" onclick="setView('radial')">Radial</button>
+  <button class="tb-btn" id="btn-orbit" onclick="toggleAutoOrbit()">&#9654; Auto Orbit</button>
+  <button class="tb-btn" id="btn-overlap" onclick="showOverlaps()">&#9783; Overlaps</button>
+  <button class="tb-btn" id="btn-reset" onclick="resetCamera()">&#8635; Reset</button>
+</div>
+
+<div id="left-panel">
+  <div class="panel-section">
+    <div class="panel-section-title">Standards Coverage</div>
+    <div id="legend-list"></div>
+  </div>
+  <div class="panel-section" style="padding-bottom:4px">
+    <div class="panel-section-title">Filter by Type</div>
+    <div class="filter-pills" id="filter-pills" style="padding:0 0 8px"></div>
+  </div>
+  <div class="node-list" id="node-list"></div>
+</div>
+
+<div id="detail-panel">
+  <div id="detail-close" onclick="closeDetail()">&#10005;</div>
+  <div id="detail-content"></div>
+</div>
+
+<div id="overlap-panel" id="overlap-panel">
+  <strong>Overlap Mode:</strong> <span id="overlap-text">Click any node to see shared clauses and related documents across standards</span>
+  <button style="margin-left:12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;padding:2px 8px;cursor:pointer;font-size:11px" onclick="hideOverlaps()">&#10005;</button>
+</div>
+
+<div id="hud">
+  <div class="hud-card"><div class="hud-value" id="hud-docs">0</div><div class="hud-label">Documents</div></div>
+  <div class="hud-card"><div class="hud-value" id="hud-standards">8</div><div class="hud-label">Standards</div></div>
+  <div class="hud-card"><div class="hud-value" id="hud-links">0</div><div class="hud-label">Connections</div></div>
+  <div class="hud-card"><div class="hud-value" id="hud-roles">12</div><div class="hud-label">QMS Roles</div></div>
+</div>
+
+<div id="controls-hint">
+  <div class="hint-row"><span class="hint-key">Drag</span> Rotate view</div>
+  <div class="hint-row"><span class="hint-key">Scroll</span> Zoom</div>
+  <div class="hint-row"><span class="hint-key">Click</span> Select node</div>
+  <div class="hint-row"><span class="hint-key">Dbl</span> Focus node</div>
+</div>
+
+<div id="tooltip">
+  <div id="tooltip-code"></div>
+  <div id="tooltip-name"></div>
+  <div id="tooltip-type"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA MODEL — Full Nexus|hdc QMS from all project documents
+// ═══════════════════════════════════════════════════════════
+
+const STANDARDS = {
+  'ISO13485': {label:'ISO 13485:2016',color:0x007D8C,hex:'#007D8C',light:0x00BCD4},
+  'ISO14971': {label:'ISO 14971:2019',color:0xB80F2E,hex:'#B80F2E',light:0xEF5350},
+  'IEC62304': {label:'IEC 62304:2006',color:0x4F6792,hex:'#4F6792',light:0x7986CB},
+  'ISO42001': {label:'ISO 42001:2023',color:0x2E7D52,hex:'#2E7D52',light:0x66BB6A},
+  'ISO20417': {label:'ISO 20417:2021',color:0xC89B3C,hex:'#C89B3C',light:0xFFB74D},
+  'ISO15223': {label:'ISO 15223-1:2021',color:0x9C27B0,hex:'#9C27B0',light:0xCE93D8},
+  'ISO27001': {label:'ISO 27001:2022',color:0x1565C0,hex:'#1565C0',light:0x42A5F5},
+  'NHSDTAC':  {label:'NHS DTAC / DCB0129',color:0x00695C,hex:'#00695C',light:0x4DB6AC},
+  'CEMARK':   {label:'CE/UKCA Marking',color:0x37474F,hex:'#37474F',light:0x90A4AE},
+  'ISMS9001': {label:'ISO 9001:2015 ISMS',color:0x4E342E,hex:'#4E342E',light:0xA1887F},
+};
+
+const ROLES = {
+  'CEO':    'Chief Executive Officer',
+  'QD':     'Quality Director',
+  'CTO':    'Chief Technology Officer',
+  'RA':     'Regulatory Affairs Manager',
+  'CSO':    'Clinical Safety Officer',
+  'MLOPS':  'MLOps Engineer',
+  'SWL':    'Software Lead',
+  'DPO':    'Data Protection Officer',
+  'ISMS':   'ISMS Manager',
+  'QE':     'Quality Engineer',
+  'PM':     'Product Manager',
+  'CA':     'Clinical Affairs Manager',
+};
+
+const PRODUCTS = ['Solus Endoscopy (Class IIb SaMD)','Solus Clinical (Class IIb SaMD)','IntelliPort (Class IIb HW)','ImagePort (Class I HW)','PacePort (Class I HW)'];
+
+const NODES = [
+  // ─── ISO 13485 CLUSTER ───
+  {id:'QM001',code:'NHDC-QMS-MAN-001',name:'Quality Manual',type:'Manual',standard:'ISO13485',
+   owner:'QD',products:'All',clauses:'4.1,4.2,5.1,5.5,5.6',
+   desc:'Master QMS manual covering scope, policy, organisation structure and the integrated management system for all five Nexus|hdc products under ISO 13485 and MDR/UKCA.',
+   links:['RM001','SWL001','AI001','LAB001','DOC001','AUD001'],
+   suggestions:['Links to all SOPs via document hierarchy','Baseline for all Notified Body audits','Must reference Risk Management Policy']},
+  {id:'DOC001',code:'NHDC-DOC-SOP-001',name:'Document Control SOP',type:'SOP',standard:'ISO13485',
+   owner:'QD',products:'All',clauses:'4.2.3,4.2.4',
+   desc:'Controls creation, review, approval, distribution and archiving of all QMS documents. Defines the NHDC numbering scheme and document lifecycle.',
+   links:['QM001','AUD001','CAPA001'],
+   suggestions:['All SOPs must reference this procedure','Template family must align with branding.docm']},
+  {id:'AUD001',code:'NHDC-AUD-SOP-001',name:'Audit Programme & CAPA',type:'SOP',standard:'ISO13485',
+   owner:'QD',products:'All',clauses:'8.2.2,8.5.2,8.5.3',
+   desc:'Internal audit schedule, audit planning, conduct, reporting and CAPA management. Covers ISO 13485, MDR, ISO 27001 and NHS DTAC audit tracks.',
+   links:['QM001','DOC001','CAPA001','ISMS001'],
+   suggestions:['CAPA register should cross-reference ISO 14971 risk register','Audit schedule must cover all eight standards annually']},
+  {id:'CAPA001',code:'NHDC-CAPA-TPL-001',name:'CAPA Register & Form',type:'Template',standard:'ISO13485',
+   owner:'QE',products:'All',clauses:'8.5.2,8.5.3',
+   desc:'Corrective and Preventive Action register with P1–P4 severity classification, root cause analysis, implementation tracking and effectiveness verification.',
+   links:['AUD001','RM001','AIM007'],
+   suggestions:['CAPA evidence feeds ISO 14971 residual risk review','Link CAPA-ID to software anomaly log (IEC 62304 §9)']},
+  {id:'SUP001',code:'NHDC-SUP-SOP-001',name:'Supplier Management SOP',type:'SOP',standard:'ISO13485',
+   owner:'QD',products:'All',clauses:'7.4',
+   desc:'Supplier qualification, evaluation, ongoing monitoring and re-qualification. Includes SOUP supplier controls per IEC 62304 and cloud/SaaS security assessment per ISO 27001.',
+   links:['QM001','SWL003','ISMS003'],
+   suggestions:['AWS, GitLab and Pen Test Partners are Tier 1 critical suppliers','SOUP CVE monitoring must feed supplier security reviews']},
+  {id:'TRAIN001',code:'NHDC-TRN-SOP-001',name:'Training & Competency SOP',type:'SOP',standard:'ISO13485',
+   owner:'QD',products:'All',clauses:'6.2',
+   desc:'15-module competency framework with role-vs-module grid. Covers QMS fundamentals, clinical safety, AI ethics, cybersecurity and product-specific training.',
+   links:['QM001','AI002','CSO001'],
+   suggestions:['CSO and MLOps roles require dedicated clinical safety training modules','Training records feed ISO 27001 A.6.3 competence control']},
+  {id:'MRV001',code:'NHDC-MRV-TPL-001',name:'Management Review Template',type:'Template',standard:'ISO13485',
+   owner:'CEO',products:'All',clauses:'5.6',
+   desc:'Quarterly management review agenda covering QMS KPIs, customer feedback, audit results, risk register summary, AI incident log and regulatory intelligence.',
+   links:['QM001','AUD001','RM001','AIM008'],
+   suggestions:['AI KPI dashboard should feed management review input data','Link to ISMS management review for integrated IMS reporting']},
+
+  // ─── ISO 14971 CLUSTER ───
+  {id:'RM001',code:'NHDC-RMF-SOP-001',name:'Risk Management Plan',type:'Plan',standard:'ISO14971',
+   owner:'QD',products:'All',clauses:'3,4,5,6,7,8,9',
+   desc:'Master risk management plan covering the full ISO 14971:2019 process for all five products. Includes risk policy, risk acceptability matrix, process steps and reporting requirements.',
+   links:['QM001','RM002','RM003','RM004','RM005','RM006','SWL002'],
+   suggestions:['Risk management process must be integrated with IEC 62304 software risk classification','AI-specific hazards for Solus Endoscopy must reference ISO 42001 risk controls']},
+  {id:'RM002',code:'NHDC-RR-SE-001',name:'Risk Register — Solus Endoscopy',type:'Register',standard:'ISO14971',
+   owner:'QD',products:'Solus Endoscopy',clauses:'5,6,7',
+   desc:'Product-specific risk register with 20+ hazards, hazard situations, harms, probability and severity scoring, risk controls and residual risk evaluation. All residual risks ≤5.',
+   links:['RM001','SWL004','AI006','CSO001','DCB001'],
+   suggestions:['AI inference failure hazards must cross-reference ISO 42001 AI impact assessment','DCB0129 hazard log maps to this register for NHS deployment']},
+  {id:'RM003',code:'NHDC-RR-SC-001',name:'Risk Register — Solus Clinical',type:'Register',standard:'ISO14971',
+   owner:'QD',products:'Solus Clinical',clauses:'5,6,7',
+   desc:'Risk register for Solus Clinical SaMD. Covers CDS logic failure, EPR integration errors, scheduling conflicts, NHS workflow integration hazards.',
+   links:['RM001','CSO001','DCB001','AI007'],
+   suggestions:['NHS DTAC clinical safety requirements must be reflected in hazard controls','EPR integration risks should link to ISO 27001 data integrity controls']},
+  {id:'RM004',code:'NHDC-RR-IP-001',name:'Risk Register — ImagePort',type:'Register',standard:'ISO14971',
+   owner:'QD',products:'ImagePort',clauses:'5,6,7',
+   desc:'Risk register for Class I ImagePort hardware device. Covers image data corruption, hardware failure modes and DICOM interface risks.',
+   links:['RM001','SWL004'],
+   suggestions:['Hardware FMEA should reference IEC 60601 for electrical safety']},
+  {id:'RM005',code:'NHDC-RR-PP-001',name:'Risk Register — PacePort',type:'Register',standard:'ISO14971',
+   owner:'QD',products:'PacePort',clauses:'5,6,7',
+   desc:'Risk register for Class I PacePort hardware device. Covers connectivity failure, firmware update risks and clinical workflow disruption.',
+   links:['RM001','SWL004'],
+   suggestions:['Firmware update process must reference IEC 62304 software change management']},
+  {id:'RM006',code:'NHDC-RR-IN-001',name:'Risk Register — IntelliPort',type:'Register',standard:'ISO14971',
+   owner:'QD',products:'IntelliPort',clauses:'5,6,7',
+   desc:'Risk register for Class IIb IntelliPort hardware/software device. 7 risks covering AI-assisted port management, data integrity and network security.',
+   links:['RM001','SWL004','AI008'],
+   suggestions:['AI-assisted features require ISO 42001 AI system risk assessment','Cybersecurity risks should link to ISO 27001 A.8.8 vulnerability management']},
+  {id:'FMEA001',code:'NHDC-FMEA-ALL-001',name:'FMEA & PMS Plans Bundle',type:'Matrix',standard:'ISO14971',
+   owner:'QD',products:'All',clauses:'6,9',
+   desc:'Failure Mode and Effects Analysis worksheets and Post-Market Surveillance plans for all five products. Includes PMCF requirements for Class IIb devices.',
+   links:['RM001','RM002','RM003','PMS001'],
+   suggestions:['PMCF data must feed back into risk register residual risk scores','FMEAs should align with IEC 62304 software hazard analysis']},
+  {id:'CSO001',code:'NHDC-CSC-SE-001',name:'Clinical Safety Case — Solus Endoscopy',type:'Plan',standard:'ISO14971',
+   owner:'CSO',products:'Solus Endoscopy',clauses:'8',
+   desc:'DCB0129 v2.0 compliant clinical safety case. CSO designation, hazard log, clinical risk matrix and clinical safety conclusion for NHS deployment.',
+   links:['RM002','DCB001','SWL001'],
+   suggestions:['Must be reviewed and signed off by a registered Clinical Safety Officer','Hazard log entries must trace to ISO 14971 risk register controls']},
+
+  // ─── IEC 62304 CLUSTER ───
+  {id:'SWL001',code:'NHDC-SWL-SOP-001',name:'Software Lifecycle Plan',type:'Plan',standard:'IEC62304',
+   owner:'CTO',products:'Solus Endoscopy,Solus Clinical,IntelliPort',clauses:'4,5,6,7,8,9',
+   desc:'Full IEC 62304 software development lifecycle plan covering safety classification (Class C for Solus Endoscopy), SOUP management, unit/integration/system testing, configuration management and anomaly resolution.',
+   links:['QM001','SWL002','SWL003','SWL004','SWL005','SWL006'],
+   suggestions:['Class C classification requires comprehensive unit test coverage (>85%)', 'SOUP CVE process must link to supplier management SOP']},
+  {id:'SWL002',code:'NX-SAD-001',name:'Software Architecture Document',type:'Document',standard:'IEC62304',
+   owner:'CTO',products:'Solus Endoscopy,Solus Clinical,IntelliPort',clauses:'5.3',
+   desc:'Component decomposition for Solus Endoscopy v3.2, Solus Clinical and IntelliPort firmware. AI Inference Engine, Clinical Alert Manager, DICOM Acquisition, Audit Log and Auth components. Latency budget tables and fail-safe architecture.',
+   links:['SWL001','SWL004','RM002','AI003'],
+   suggestions:['Architecture must document AI model input/output boundaries for ISO 42001','Fail-safe mechanisms must map to ISO 14971 risk controls']},
+  {id:'SWL003',code:'NX-SOUP-001',name:'SOUP Register',type:'Register',standard:'IEC62304',
+   owner:'SWL',products:'Solus Endoscopy,Solus Clinical',clauses:'7.1.3',
+   desc:'Software of Unknown Provenance register. 12 SOUP components including TensorFlow, PyTorch, React, Node.js, PostgreSQL. CVE status, safety class per component, anomaly review cadence.',
+   links:['SWL001','SUP001','ISMS004'],
+   suggestions:['CVE SLAs: CVSS≥9.0 patch within 24h, ≥7.0 within 72h','SOUP components from MD-ISAC watch list must be flagged immediately']},
+  {id:'SWL004',code:'NX-RTM-001',name:'Requirements Traceability Matrix',type:'Matrix',standard:'IEC62304',
+   owner:'SWL',products:'Solus Endoscopy',clauses:'5.2,5.7',
+   desc:'Bidirectional requirements traceability: 41 Solus Endoscopy requirements → hazard → architecture → design → unit test → integration test → system test. All rows PASS status.',
+   links:['SWL001','SWL002','SWL005','RM002'],
+   suggestions:['All ISO 14971 hazard references must appear in RTM','Traceability gaps were flagged in audit IA-2025-003 — SE-418, SE-421, SE-427 require update']},
+  {id:'SWL005',code:'NX-STP-001',name:'System Test Plan & Report',type:'Document',standard:'IEC62304',
+   owner:'SWL',products:'Solus Endoscopy',clauses:'5.7',
+   desc:'41 executed test cases including 7 safety/fail-safe tests. Defect resolution log and release recommendation. Covers AI inference confidence threshold enforcement.',
+   links:['SWL001','SWL004','SWL006'],
+   suggestions:['Safety test cases must reference ISO 14971 risk controls being verified','AI threshold tests must align with ISO 42001 human oversight requirements']},
+  {id:'SWL006',code:'NX-CMP-001',name:'Configuration Management Plan',type:'Plan',standard:'IEC62304',
+   owner:'SWL',products:'All SW products',clauses:'8',
+   desc:'GitHub Enterprise branching strategy, semantic versioning, 4 baselines (DEV/QA/Staging/Production), CCB workflow and rollback procedure. GitLab CI/CD integration.',
+   links:['SWL001','ISMS002','ISMS004'],
+   suggestions:['Branch protection rules must be audited annually per ISO 27001 A.8.4','Baseline approval must follow MDR significant change assessment rules']},
+  {id:'SWL007',code:'NX-ACL-001',name:'IEC 62304 Audit Checklist',type:'Checklist',standard:'IEC62304',
+   owner:'QE',products:'All SW products',clauses:'4-9',
+   desc:'55-clause audit checklist covering IEC 62304 §4 through §9. Pre-populated with Nexus|hdc evidence references. COMPLIANT/NON-CONFORMANCE/N/A status fields.',
+   links:['SWL001','AUD001'],
+   suggestions:['Use alongside NHDC-ACL-001 ISO 13485 checklist for combined software QMS audit']},
+
+  // ─── ISO 42001 CLUSTER ───
+  {id:'AI001',code:'NHdc-AIMS-MAN-001',name:'AI Management System Manual',type:'Manual',standard:'ISO42001',
+   owner:'CTO',products:'Solus Endoscopy,Solus Clinical,IntelliPort',clauses:'4,5,6,7,8,9,10',
+   desc:'Master AIMS manual for Nexus|hdc. Covers AI governance framework, responsible AI policy, ethics committee ToR, human oversight requirements and EU AI Act high-risk classification for Solus Endoscopy.',
+   links:['QM001','AI002','AI003','AI004','AI005','AI006','AI007','AI008'],
+   suggestions:['Solus Endoscopy is a High-Risk AI system under EU AI Act Annex III','AIMS must be integrated with ISO 13485 QMS via IMS framework']},
+  {id:'AI002',code:'NHdc-AIMS-POL-001',name:'Responsible AI Policy',type:'Policy',standard:'ISO42001',
+   owner:'CEO',products:'All AI products',clauses:'5.2',
+   desc:'Seven responsible AI principles: safety, transparency, fairness, explainability, human oversight, privacy by design, accountability. Includes AI override mechanisms and clinician authority.',
+   links:['AI001','AI004','SWL001','TRAIN001'],
+   suggestions:['Policy must reference IEC 62304 fail-safe architecture requirements','Clinician override requirement must appear in labelling per ISO 15223-1']},
+  {id:'AI003',code:'NHdc-AIMS-SOP-001',name:'AI Impact Assessment Form',type:'Form',standard:'ISO42001',
+   owner:'MLOPS',products:'Solus Endoscopy,Solus Clinical',clauses:'8.4',
+   desc:'Structured AI impact assessment methodology. Bias and fairness evaluation, confidence threshold analysis, explainability requirements and pre-deployment checklist for AI model updates.',
+   links:['AI001','AI006','SWL002','RM002'],
+   suggestions:['Impact assessment required before every model version release','Link AI risks to ISO 14971 hazard analysis for clinical AI outputs']},
+  {id:'AI004',code:'NHdc-AIMS-SOP-008',name:'Human Oversight SOP',type:'SOP',standard:'ISO42001',
+   owner:'MLOPS',products:'Solus Endoscopy,Solus Clinical',clauses:'6.4',
+   desc:'Human oversight and AI override mechanisms. Mandatory clinician review triggers, confidence threshold enforcement, status indicator requirements and override logging.',
+   links:['AI001','AI002','SWL005','CSO001'],
+   suggestions:['Override rate KPI must be reported in management review','Low confidence outputs must trigger mandatory human review — align with DCB0129']},
+  {id:'AI005',code:'NHdc-AIMS-MTX-004',name:'RACI Matrix — AIMS',type:'Matrix',standard:'ISO42001',
+   owner:'CTO',products:'All AI products',clauses:'5.3',
+   desc:'22 AIMS processes × 8 roles RACI matrix. Covers AI system registration, model training, deployment approval, incident management and ethics review.',
+   links:['AI001','AI001'],
+   suggestions:['CSO and MLOps roles overlap on clinical AI incident management','RACI aligns with ISO 13485 management responsibility requirements']},
+  {id:'AI006',code:'NHdc-AIMS-RRG-001',name:'AI Risk Register — Solus Endoscopy',type:'Register',standard:'ISO42001',
+   owner:'MLOPS',products:'Solus Endoscopy',clauses:'6.1',
+   desc:'8 AI-specific risks: model drift, training data bias, adversarial inputs, model substitution attack, explainability failure, over-reliance, regulatory non-compliance, data poisoning.',
+   links:['AI001','RM002','SWL002','SWL005'],
+   suggestions:['Model substitution threat (CC-2026-007) references secure development plan ISMS-SDP-001','Data poisoning risk must link to ISO 27001 A.8.7 data integrity controls']},
+  {id:'AI007',code:'NHdc-AIMS-RRG-002',name:'AI Risk Register — Solus Clinical',type:'Register',standard:'ISO42001',
+   owner:'MLOPS',products:'Solus Clinical',clauses:'6.1',
+   desc:'6 AI-specific risks for Solus Clinical CDS functions. Covers algorithmic bias in NHS patient population, EPR data quality dependency and CDS recommendation over-reliance.',
+   links:['AI001','RM003','CSO001','DCB001'],
+   suggestions:['NHS population bias testing must be documented in AI impact assessment','CDS logic failure risks must appear in DCB0129 hazard log']},
+  {id:'AI008',code:'NHdc-AIMS-RRG-003',name:'AI Risk Register — IntelliPort',type:'Register',standard:'ISO42001',
+   owner:'MLOPS',products:'IntelliPort',clauses:'6.1',
+   desc:'7 AI-specific risks for IntelliPort AI-assisted port management. Covers sensor data fusion errors, predictive maintenance false positives and network-based AI model tampering.',
+   links:['AI001','RM006','ISMS004'],
+   suggestions:['Network AI tampering risk maps to ISO 27001 A.8.20 network security','Sensor fusion errors must appear in FMEA and ISO 14971 risk register']},
+
+  // ─── NHS DTAC / DCB0129 CLUSTER ───
+  {id:'DCB001',code:'NHDC-DCB-SOP-001',name:'Clinical Safety CSMS DCB0129',type:'Plan',standard:'NHSDTAC',
+   owner:'CSO',products:'Solus Endoscopy,Solus Clinical',clauses:'All',
+   desc:'Clinical Safety Management System compliant with DCB0129 v2.0. CSO designation, hazard log, clinical risk matrix, hazard assessment and safety case reports for both SaMD products.',
+   links:['CSO001','RM002','RM003','AI004','QM001'],
+   suggestions:['CSO must be a registered healthcare professional with clinical informatics experience','NHS DTAC assessment must be completed before NHS procurement engagement']},
+  {id:'DTAC001',code:'NHDC-DTAC-001',name:'NHS DTAC Assessment',type:'Document',standard:'NHSDTAC',
+   owner:'RA',products:'Solus Endoscopy,Solus Clinical',clauses:'DTAC v2',
+   desc:'NHS Digital Technology Assessment Criteria assessment for Solus Endoscopy and Solus Clinical. Covers clinical safety, data protection, technical security, interoperability and accessibility.',
+   links:['DCB001','DPP001','ISMS001','ISO27KMS'],
+   suggestions:['DTAC Technical Security section requires Cyber Essentials Plus certification','Interoperability section must reference FHIR R4 and HL7 v2.x capability']},
+
+  // ─── ISO 15223 / LABELLING CLUSTER ───
+  {id:'LAB001',code:'NHDC-LAB-SOP-001',name:'Labelling Specification SOP',type:'SOP',standard:'ISO15223',
+   owner:'RA',products:'All',clauses:'4,5,6',
+   desc:'Labelling specifications for all five products under ISO 15223-1:2021 and ISO 20417. CE/UKCA symbols, UDI requirements, IFU structure and SaMD/AI labelling requirements including algorithm transparency statements.',
+   links:['QM001','CE001','LAB002','AI002'],
+   suggestions:['AI algorithm disclosure statement required in IFU for Solus Endoscopy and Solus Clinical','UDI Application Identifiers must be consistent across EU EUDAMED and MHRA DORS registrations']},
+  {id:'LAB002',code:'NHDC-FRM-110',name:'ISO 15223 Symbols Library',type:'Template',standard:'ISO15223',
+   owner:'RA',products:'All',clauses:'All symbols',
+   desc:'Approved symbol library for all Nexus|hdc product labelling. Covers 47 ISO 15223-1 symbols mapped to each product class. Comprehension testing evidence referenced.',
+   links:['LAB001','CE001'],
+   suggestions:['Symbol comprehension testing must be documented in technical file','Modified symbols require ISO 7000 registration review']},
+
+  // ─── ISO 20417 CLUSTER ───
+  {id:'IFU001',code:'NX-QMS-LABEL-001',name:'Labelling & IFU SOP',type:'SOP',standard:'ISO20417',
+   owner:'RA',products:'All',clauses:'5,6,7',
+   desc:'Full ISO 20417:2021 implementation. IFU structure for each product class, UDI matrix, SaMD labelling requirements and AI algorithm transparency disclosure requirements.',
+   links:['LAB001','CE001','QM001'],
+   suggestions:['IFU must include AI confidence score explanation for clinicians','SaMD IFUs require minimum 10pt font and validated translation process']},
+
+  // ─── CE/UKCA MARKING CLUSTER ───
+  {id:'CE001',code:'NHDC-REG-DOC-ALL-001',name:'Declarations of Conformity',type:'Document',standard:'CEMARK',
+   owner:'RA',products:'All',clauses:'MDR Art.19,UKCA',
+   desc:'10 Declarations of Conformity — EU CE and UKCA for all five products. References applicable standards, Notified Body (TÜV SÜD, NB 0123), conformity assessment routes and technical file locations.',
+   links:['QM001','RM001','SWL001','LAB001','TD001'],
+   suggestions:['DoCs must be updated whenever a significant change is made per MDR Art.120','UKCA DoCs require MHRA recognition until June 2028 transition deadline']},
+  {id:'TD001',code:'NHDC-REG-MAT-001',name:'Technical Documentation Matrix',type:'Matrix',standard:'CEMARK',
+   owner:'RA',products:'All',clauses:'MDR Annex I,II,III',
+   desc:'MDR Annex I/II/III technical documentation requirements mapped against available evidence for all five products. Identifies gaps for pre-submission readiness.',
+   links:['CE001','QM001','RM001','SWL001'],
+   suggestions:['PMS/PSUR reporting timelines differ between Class I and Class IIb products','IntelliPort technical file requires both hardware and software documentation']},
+  {id:'PMS001',code:'NHDC-PMS-SOP-001',name:'Post-Market Surveillance SOP',type:'SOP',standard:'CEMARK',
+   owner:'RA',products:'All',clauses:'MDR Art.83-86',
+   desc:'PMS system covering complaint handling, vigilance reporting, field safety corrective actions and PMCF for Class IIb devices. Includes Field Safety Notice and Vigilance Report templates.',
+   links:['CE001','RM001','QM001','CAPA001'],
+   suggestions:['PMCF plans must be updated annually for Solus Endoscopy and Solus Clinical','Serious incidents must be reported to MHRA and competent authority within 15 days']},
+
+  // ─── ISO 27001 / ISMS CLUSTER ───
+  {id:'ISMS001',code:'ISMS04001',name:'ISMS Policy Manual',type:'Manual',standard:'ISO27001',
+   owner:'ISMS',products:'All IT systems',clauses:'4,5,6,7,8,9,10',
+   desc:'Integrated ISMS policy manual for Nexus|hdc. Combined ISO 27001:2022 and ISO 9001:2015 scope. 4-tier document structure, risk matrix, Statement of Applicability (93 controls).',
+   links:['QM001','ISMS002','ISMS003','ISMS004','ISMS005','DPP001'],
+   suggestions:['SoA must reference all 93 ISO 27001:2022 controls (4 themes)','ISMS scope must explicitly include AI model training infrastructure']},
+  {id:'ISMS002',code:'ISMS-SDP-001',name:'Secure Development Plan',type:'Plan',standard:'ISO27001',
+   owner:'CTO',products:'All SW products',clauses:'A.8.25,A.8.28,A.8.29,A.8.30',
+   desc:'ISO 27001:2022 Annex A aligned secure development plan. STRIDE+DREAD threat modelling, OWASP coding standards, 9-layer security testing, CVE management and AI model integrity controls (SC-010).',
+   links:['ISMS001','SWL001','SWL006','AI006'],
+   suggestions:['Model substitution threat (CC-2026-008) addressed in SC-010 AI model integrity control','Pentest Partners (SUP-016) quarterly pentests must be documented in ISMS audit log']},
+  {id:'ISMS003',code:'ISMS19001',name:'Supplier Security Policy',type:'Policy',standard:'ISO27001',
+   owner:'ISMS',products:'All',clauses:'A.5.19,A.5.20',
+   desc:'Tier 1/2/3 supplier security classification, due diligence requirements, contractual security clauses and offboarding controls. Covers AWS, GitLab, MedTech Assembly UK Ltd.',
+   links:['ISMS001','SUP001','ISMS004'],
+   suggestions:['AWS shared responsibility model must be documented in asset register','GitLab SaaS security review should be annual minimum']},
+  {id:'ISMS004',code:'ISMS11001',name:'Information Asset Register',type:'Register',standard:'ISO27001',
+   owner:'DPO',products:'All',clauses:'A.5.9',
+   desc:'20+ information assets with CIA ratings, classification (Public/Internal/Confidential/Restricted), location, risk level and owner. AI model weights classified as Restricted.',
+   links:['ISMS001','DPP001','ISMS003'],
+   suggestions:['AI model weights should be Restricted classification with access logging','Patient data in test environments must be anonymised — GDPR Art.89']},
+  {id:'ISO27KMS',code:'ISMS-RACI-001',name:'ISMS RACI Matrix',type:'Matrix',standard:'ISO27001',
+   owner:'ISMS',products:'All',clauses:'5.3',
+   desc:'22 ISMS processes × 7 roles colour-coded RACI matrix. Covers incident response, vulnerability management, access control, supplier management and audit functions.',
+   links:['ISMS001','QM001'],
+   suggestions:['RACI overlaps with ISO 42001 AIMS RACI for AI-related processes','Combine with QMS RACI for integrated management system view']},
+
+  // ─── DATA PROTECTION ───
+  {id:'DPP001',code:'NHDC-DPP-001',name:'Data Protection Policy',type:'Policy',standard:'ISO27001',
+   owner:'DPO',products:'All',clauses:'UK GDPR,DPA 2018',
+   desc:'Comprehensive data protection policy. 19 sections covering UK GDPR principles, data subject rights, retention schedule, DPIA requirements, international transfers and ICO notification procedures.',
+   links:['ISMS001','ISMS004','DCB001','AI001'],
+   suggestions:['AI training data processing requires a DPIA under UK GDPR Art.35','Patient data used in Solus Endoscopy AI training requires NHS DSA data sharing agreement']},
+];
+
+const LINK_COUNT = NODES.reduce((s,n)=>s+n.links.length,0);
+
+// ═══════════════════════════════════════════════════════════
+// THREE.JS 3D SCENE
+// ═══════════════════════════════════════════════════════════
+
+let scene, camera, renderer, raycaster, mouse;
+let nodeMeshes = {}, edgeLines = [], labelSprites = {};
+let selectedNode = null, hoveredNode = null;
+let autoOrbit = false, orbitAngle = 0;
+let currentView = '3d';
+let filterActive = null;
+const clock = {v: 0};
+
+function initThree() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0E1018);
+  scene.fog = new THREE.Fog(0x0E1018, 80, 200);
+
+  camera = new THREE.PerspectiveCamera(60, getW()/getH(), 0.1, 1000);
+  camera.position.set(0, 20, 70);
+  camera.lookAt(0,0,0);
+
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+  renderer.setSize(getW(), getH());
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+  // Ambient + directional light
+  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+  const dlight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dlight.position.set(50,80,60);
+  scene.add(dlight);
+
+  // Grid
+  const grid = new THREE.GridHelper(200,40,0x1F2336,0x1a1d2a);
+  grid.position.y = -12;
+  scene.add(grid);
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  buildGraph();
+  buildEdges();
+  buildLegend();
+  buildFilters();
+  buildNodeList();
+  setupOrbitControls();
+  updateHUD();
+}
+
+function getW(){return window.innerWidth - 260}
+function getH(){return window.innerHeight - 56}
+
+// ─── LAYOUT POSITIONS ───
+const CLUSTER_POSITIONS = {
+  'ISO13485': {cx:0,   cy:0,   cz:0,   r:12},
+  'ISO14971': {cx:-30, cy:4,   cz:-20, r:12},
+  'IEC62304': {cx:-28, cy:2,   cz:20,  r:11},
+  'ISO42001': {cx:28,  cy:6,   cz:-18, r:11},
+  'ISO20417': {cx:20,  cy:2,   cz:18,  r:6},
+  'ISO15223': {cx:16,  cy:-2,  cz:28,  r:6},
+  'ISO27001': {cx:32,  cy:0,   cz:5,   r:10},
+  'NHSDTAC':  {cx:-12, cy:8,   cz:-35, r:7},
+  'CEMARK':   {cx:10,  cy:-4,  cz:-28, r:8},
+  'ISMS9001': {cx:42,  cy:2,   cz:14,  r:6},
+};
+
+function nodePosition(node, i, clusterNodes) {
+  const c = CLUSTER_POSITIONS[node.standard];
+  if(!c) return new THREE.Vector3(0,0,0);
+  const total = clusterNodes.length;
+  const angle = (i / total) * Math.PI * 2;
+  const radius = total <= 3 ? c.r * 0.5 : c.r;
+  return new THREE.Vector3(
+    c.cx + Math.cos(angle) * radius,
+    c.cy + (Math.sin(angle * 0.7) * 4),
+    c.cz + Math.sin(angle) * radius
+  );
+}
+
+function buildGraph() {
+  const clusterMap = {};
+  NODES.forEach(n=>{
+    if(!clusterMap[n.standard]) clusterMap[n.standard]={};
+    clusterMap[n.standard][n.id] = n;
+  });
+
+  NODES.forEach((node, globalI) => {
+    const clusterArr = Object.values(clusterMap[node.standard]);
+    const localI = clusterArr.findIndex(n=>n.id===node.id);
+    const pos = nodePosition(node, localI, clusterArr);
+
+    const std = STANDARDS[node.standard];
+    const color = std ? std.color : 0x888888;
+
+    // Sphere size by type
+    const sizes = {Manual:2.2, Plan:1.8, SOP:1.5, Policy:1.5, Register:1.4, Matrix:1.3, Document:1.4, Template:1.2, Form:1.1, Checklist:1.1};
+    const sz = sizes[node.type] || 1.3;
+
+    const geo = new THREE.SphereGeometry(sz, 20, 20);
+    const mat = new THREE.MeshPhongMaterial({
+      color: color,
+      emissive: color,
+      emissiveIntensity: 0.25,
+      shininess: 80,
+      transparent: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pos);
+    mesh.userData = {nodeId: node.id, baseColor: color, baseEmissive: 0.25, origPos: pos.clone()};
+    scene.add(mesh);
+    nodeMeshes[node.id] = mesh;
+
+    // Glow ring (cluster indicator)
+    const ringGeo = new THREE.RingGeometry(sz+0.3, sz+0.6, 24);
+    const ringMat = new THREE.MeshBasicMaterial({color: color, side:THREE.DoubleSide, transparent:true, opacity:0.3});
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI/2;
+    ring.position.copy(pos);
+    ring.position.y -= sz;
+    scene.add(ring);
+  });
+
+  // Cluster label spheres (large background spheres)
+  Object.entries(CLUSTER_POSITIONS).forEach(([std, c]) => {
+    const hasNodes = NODES.some(n=>n.standard===std);
+    if(!hasNodes) return;
+    const stdObj = STANDARDS[std];
+    if(!stdObj) return;
+    const geo = new THREE.SphereGeometry(14, 16, 16);
+    const mat = new THREE.MeshBasicMaterial({color: stdObj.color, transparent:true, opacity:0.04, side:THREE.BackSide});
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(c.cx, c.cy, c.cz);
+    scene.add(m);
+  });
+}
+
+function buildEdges() {
+  // Remove old
+  edgeLines.forEach(l=>scene.remove(l));
+  edgeLines = [];
+
+  const linkMat = new THREE.LineBasicMaterial({color:0x4F6792, transparent:true, opacity:0.25});
+  const crossMat = new THREE.LineBasicMaterial({color:0x007D8C, transparent:true, opacity:0.4});
+
+  NODES.forEach(node=>{
+    const m1 = nodeMeshes[node.id];
+    if(!m1) return;
+    node.links.forEach(targetId=>{
+      const m2 = nodeMeshes[targetId];
+      if(!m2) return;
+      const sameStd = NODES.find(n=>n.id===targetId)?.standard === node.standard;
+      const pts = [m1.position, m2.position];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(geo, sameStd ? linkMat.clone() : crossMat.clone());
+      line.userData = {from: node.id, to: targetId};
+      scene.add(line);
+      edgeLines.push(line);
+    });
+  });
+}
+
+function buildLegend() {
+  const el = document.getElementById('legend-list');
+  el.innerHTML = '';
+  Object.entries(STANDARDS).forEach(([key, s])=>{
+    const count = NODES.filter(n=>n.standard===key).length;
+    if(count===0) return;
+    const div = document.createElement('div');
+    div.className = 'legend-item';
+    div.innerHTML = `<div class="legend-dot" style="background:${s.hex}"></div><span class="legend-label">${s.label}</span><span class="legend-count">${count}</span>`;
+    div.onclick = ()=>filterByStandard(key);
+    el.appendChild(div);
+  });
+}
+
+function buildFilters() {
+  const types = [...new Set(NODES.map(n=>n.type))].sort();
+  const el = document.getElementById('filter-pills');
+  el.innerHTML = '';
+  types.forEach(t=>{
+    const p = document.createElement('div');
+    p.className = 'pill';
+    p.textContent = t;
+    p.onclick = ()=>filterByType(t,p);
+    el.appendChild(p);
+  });
+}
+
+function buildNodeList() {
+  const el = document.getElementById('node-list');
+  el.innerHTML = '';
+  const filtered = NODES.filter(n => !filterActive || n.standard===filterActive || n.type===filterActive);
+  filtered.forEach(node=>{
+    const std = STANDARDS[node.standard];
+    const item = document.createElement('div');
+    item.className = 'node-item';
+    item.id = 'ni-'+node.id;
+    item.innerHTML = `<div class="node-item-dot" style="background:${std?std.hex:'#888'}"></div><div class="node-item-content"><div class="node-item-code">${node.code}</div><div class="node-item-name">${node.name}</div></div>`;
+    item.onclick = ()=>selectNode(node.id, true);
+    el.appendChild(item);
+  });
+}
+
+// ─── ORBIT CONTROLS ───
+let isDragging=false, lastX=0, lastY=0, theta=0.3, phi=1.0, radius=70;
+
+function setupOrbitControls() {
+  const c = renderer.domElement;
+  c.addEventListener('mousedown', e=>{isDragging=true;lastX=e.clientX;lastY=e.clientY});
+  c.addEventListener('mousemove', e=>{
+    updateMousePos(e);
+    if(isDragging && !autoOrbit){
+      const dx=(e.clientX-lastX)*0.005, dy=(e.clientY-lastY)*0.005;
+      theta-=dx; phi=Math.max(0.2,Math.min(2.5,phi+dy));
+      lastX=e.clientX; lastY=e.clientY;
+      updateCamera();
+    } else {
+      checkHover();
+    }
+  });
+  c.addEventListener('mouseup', ()=>isDragging=false);
+  c.addEventListener('wheel', e=>{radius=Math.max(20,Math.min(200,radius+e.deltaY*0.1));updateCamera()});
+  c.addEventListener('click', e=>{if(!isDragging)handleClick()});
+  c.addEventListener('dblclick', e=>{handleDblClick()});
+}
+
+function updateCamera(){
+  camera.position.x = radius*Math.sin(phi)*Math.sin(theta);
+  camera.position.y = radius*Math.cos(phi);
+  camera.position.z = radius*Math.sin(phi)*Math.cos(theta);
+  camera.lookAt(0,0,0);
+}
+
+function updateMousePos(e){
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX-rect.left)/rect.width)*2-1;
+  mouse.y = -((e.clientY-rect.top)/rect.height)*2+1;
+}
+
+function checkHover(){
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(Object.values(nodeMeshes));
+  const tt = document.getElementById('tooltip');
+  if(hits.length){
+    const id = hits[0].object.userData.nodeId;
+    const node = NODES.find(n=>n.id===id);
+    if(node && id !== (hoveredNode?.id)){
+      hoveredNode = node;
+      document.body.style.cursor = 'pointer';
+      tt.style.display = 'block';
+      document.getElementById('tooltip-code').textContent = node.code;
+      document.getElementById('tooltip-name').textContent = node.name;
+      const std = STANDARDS[node.standard];
+      document.getElementById('tooltip-type').innerHTML = `<span style="color:${std?std.hex:'#888'}">${node.type} · ${std?std.label:node.standard}</span>`;
+    }
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ex = rect.left + (mouse.x+1)/2*rect.width;
+    const ey = rect.top + (1-mouse.y)/2*rect.height;
+    tt.style.left = (ex+16)+'px';
+    tt.style.top = (ey-10)+'px';
+  } else {
+    hoveredNode = null;
+    document.body.style.cursor = 'default';
+    tt.style.display = 'none';
+  }
+}
+
+function handleClick(){
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(Object.values(nodeMeshes));
+  if(hits.length){
+    const id = hits[0].object.userData.nodeId;
+    selectNode(id, false);
+  }
+}
+
+function handleDblClick(){
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(Object.values(nodeMeshes));
+  if(hits.length){
+    const mesh = hits[0].object;
+    focusOnNode(mesh.position);
+  }
+}
+
+function focusOnNode(pos){
+  const t = Math.atan2(pos.x, pos.z);
+  const r2 = Math.max(30, Math.sqrt(pos.x*pos.x+pos.z*pos.z)+20);
+  theta = t; radius = r2; phi = 1.1;
+  updateCamera();
+}
+
+// ─── NODE SELECTION ───
+function selectNode(id, scroll){
+  // Reset previous
+  if(selectedNode){
+    const pm = nodeMeshes[selectedNode];
+    if(pm){pm.material.emissiveIntensity=0.25; pm.scale.set(1,1,1);}
+    document.getElementById('ni-'+selectedNode)?.classList.remove('selected');
+  }
+  // Highlight edges
+  edgeLines.forEach(l=>{
+    l.material.opacity = 0.15;
+  });
+
+  selectedNode = id;
+  const node = NODES.find(n=>n.id===id);
+  const mesh = nodeMeshes[id];
+  if(!node||!mesh) return;
+
+  mesh.material.emissiveIntensity = 0.8;
+  mesh.scale.set(1.5,1.5,1.5);
+
+  // Highlight connected edges
+  const connectedIds = new Set([id, ...node.links]);
+  edgeLines.forEach(l=>{
+    if(connectedIds.has(l.userData.from) && connectedIds.has(l.userData.to)){
+      l.material.opacity = 0.8;
+    }
+  });
+
+  // Highlight connected nodes
+  node.links.forEach(lid=>{
+    const lm = nodeMeshes[lid];
+    if(lm){lm.material.emissiveIntensity = 0.55; lm.scale.set(1.2,1.2,1.2);}
+  });
+
+  // Update list item
+  const listItem = document.getElementById('ni-'+id);
+  if(listItem){
+    listItem.classList.add('selected');
+    if(scroll) listItem.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+
+  openDetailPanel(node);
+}
+
+function openDetailPanel(node){
+  const std = STANDARDS[node.standard];
+  const stdColor = std ? std.hex : '#888';
+  const connectedNodes = node.links.map(id=>NODES.find(n=>n.id===id)).filter(Boolean);
+  const crossStdLinks = connectedNodes.filter(n=>n.standard!==node.standard);
+
+  let html = `
+    <div class="detail-badge" style="background:${stdColor}22;color:${stdColor};border:1px solid ${stdColor}44">${node.type}</div>
+    <div class="detail-code">${node.code}</div>
+    <div class="detail-title">${node.name}</div>
+    <div class="detail-desc">${node.desc}</div>
+    <div class="detail-meta">
+      <div class="meta-item"><div class="meta-label">Standard</div><div class="meta-value" style="color:${stdColor}">${std?std.label:node.standard}</div></div>
+      <div class="meta-item"><div class="meta-label">Owner</div><div class="meta-value">${node.owner} <span style="color:#9C9D9F;font-size:10px">${ROLES[node.owner]||''}</span></div></div>
+      <div class="meta-item"><div class="meta-label">Clauses</div><div class="meta-value" style="font-size:11px">${node.clauses}</div></div>
+      <div class="meta-item"><div class="meta-label">Products</div><div class="meta-value" style="font-size:10px">${node.products}</div></div>
+    </div>`;
+
+  if(node.links.length){
+    html += `<div class="detail-section"><div class="detail-section-title">&#128279; Connections (${node.links.length})</div>`;
+    connectedNodes.forEach(n=>{
+      const ns = STANDARDS[n.standard];
+      html += `<span class="link-chip" onclick="selectNode('${n.id}',true)" style="border-color:${ns?ns.hex+'44':'#333'}">
+        <span style="width:7px;height:7px;border-radius:50%;background:${ns?ns.hex:'#888'};flex-shrink:0"></span>
+        ${n.code.split('-').pop()} — ${n.name}
+      </span>`;
+    });
+    html += `</div>`;
+  }
+
+  if(crossStdLinks.length){
+    html += `<div class="detail-section"><div class="detail-section-title">&#127758; Cross-Standard Links</div>`;
+    crossStdLinks.forEach(n=>{
+      const ns = STANDARDS[n.standard];
+      html += `<span class="link-chip" onclick="selectNode('${n.id}',true)" style="color:${ns?ns.hex:'#888'};border-color:${ns?ns.hex+'55':'#333'}">
+        &#8594; ${ns?ns.label:n.standard}: ${n.name}
+      </span>`;
+    });
+    html += `</div>`;
+  }
+
+  if(node.suggestions && node.suggestions.length){
+    html += `<div class="detail-section"><div class="detail-section-title">&#128161; Smart Suggestions</div>`;
+    node.suggestions.forEach(s=>{
+      html += `<div class="suggestion-card">${s.replace(/\b(ISO \d+[:\d]*|IEC \d+[:\d]*|DCB\d+|MDR|UKCA|SOUP|CAPA|RACI|FHIR|GDPR)\b/g,'<strong>$1</strong>')}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Roles responsible
+  html += `<div class="detail-section"><div class="detail-section-title">&#128101; Roles Responsible</div>`;
+  const ownerRole = ROLES[node.owner];
+  if(ownerRole) html += `<span class="role-tag">&#128081; Owner: ${node.owner} — ${ownerRole}</span>`;
+
+  // Adjacent roles from connected nodes
+  const relatedRoles = [...new Set(connectedNodes.map(n=>n.owner).filter(r=>r!==node.owner))];
+  relatedRoles.slice(0,4).forEach(r=>{
+    html += `<span class="role-tag">&#128100; Stakeholder: ${r} — ${ROLES[r]||r}</span>`;
+  });
+  html += `</div>`;
+
+  document.getElementById('detail-content').innerHTML = html;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function closeDetail(){
+  document.getElementById('detail-panel').classList.remove('open');
+  if(selectedNode){
+    const pm = nodeMeshes[selectedNode];
+    if(pm){pm.material.emissiveIntensity=0.25; pm.scale.set(1,1,1);}
+    document.getElementById('ni-'+selectedNode)?.classList.remove('selected');
+    selectedNode = null;
+  }
+  edgeLines.forEach(l=>l.material.opacity=0.25);
+  Object.values(nodeMeshes).forEach(m=>m.scale.set(1,1,1));
+}
+
+// ─── VIEWS ───
+function setView(v){
+  currentView = v;
+  document.getElementById('btn-3d').classList.toggle('active', v==='3d');
+  document.getElementById('btn-radial').classList.toggle('active', v==='radial');
+
+  if(v==='radial'){
+    NODES.forEach((node,i)=>{
+      const total = NODES.length;
+      const angle = (i/total)*Math.PI*2;
+      const r = 40;
+      const mesh = nodeMeshes[node.id];
+      if(mesh){
+        mesh.position.x = Math.cos(angle)*r;
+        mesh.position.y = 0;
+        mesh.position.z = Math.sin(angle)*r;
+      }
+    });
+  } else {
+    NODES.forEach((node)=>{
+      const clusterArr = NODES.filter(n=>n.standard===node.standard);
+      const localI = clusterArr.findIndex(n=>n.id===node.id);
+      const pos = nodePosition(node, localI, clusterArr);
+      const mesh = nodeMeshes[node.id];
+      if(mesh) mesh.position.copy(pos);
+    });
+  }
+  buildEdges();
+}
+
+function filterByStandard(std){
+  filterActive = filterActive===std ? null : std;
+  buildNodeList();
+  Object.entries(nodeMeshes).forEach(([id,mesh])=>{
+    const node = NODES.find(n=>n.id===id);
+    if(filterActive && node.standard !== filterActive){
+      mesh.material.transparent = true;
+      mesh.material.opacity = 0.12;
+    } else {
+      mesh.material.transparent = false;
+      mesh.material.opacity = 1;
+    }
+  });
+}
+
+function filterByType(type, el){
+  const pills = document.querySelectorAll('.pill');
+  pills.forEach(p=>p.classList.remove('active'));
+  if(filterActive===type){
+    filterActive=null;
+  } else {
+    filterActive=type;
+    el.classList.add('active');
+  }
+  buildNodeList();
+  Object.entries(nodeMeshes).forEach(([id,mesh])=>{
+    const node = NODES.find(n=>n.id===id);
+    if(filterActive && node.type !== filterActive){
+      mesh.material.transparent = true;
+      mesh.material.opacity = 0.1;
+    } else {
+      mesh.material.transparent = false;
+      mesh.material.opacity = 1;
+    }
+  });
+}
+
+// ─── SEARCH ───
+document.getElementById('search').addEventListener('input', function(){
+  const q = this.value.toLowerCase();
+  NODES.forEach(node=>{
+    const hit = !q || node.name.toLowerCase().includes(q) || node.code.toLowerCase().includes(q) || node.desc.toLowerCase().includes(q) || node.standard.toLowerCase().includes(q);
+    const mesh = nodeMeshes[node.id];
+    if(mesh){
+      mesh.material.transparent = !hit;
+      mesh.material.opacity = hit ? 1 : 0.06;
+    }
+    const li = document.getElementById('ni-'+node.id);
+    if(li) li.style.display = hit ? '' : 'none';
+  });
+});
+
+// ─── AUTO ORBIT ───
+function toggleAutoOrbit(){
+  autoOrbit = !autoOrbit;
+  document.getElementById('btn-orbit').classList.toggle('active', autoOrbit);
+}
+
+function resetCamera(){
+  theta=0.3; phi=1.0; radius=70;
+  updateCamera();
+}
+
+// ─── OVERLAPS ───
+let overlapMode = false;
+function showOverlaps(){
+  overlapMode = !overlapMode;
+  document.getElementById('overlap-panel').style.display = overlapMode ? 'flex' : 'none';
+  document.getElementById('btn-overlap').classList.toggle('active', overlapMode);
+  if(overlapMode){
+    document.getElementById('overlap-text').textContent = 'Highlighting cross-standard connections. Click any node to see shared clauses.';
+    edgeLines.forEach(l=>{
+      const fromStd = NODES.find(n=>n.id===l.userData.from)?.standard;
+      const toStd = NODES.find(n=>n.id===l.userData.to)?.standard;
+      if(fromStd !== toStd){
+        l.material.color.setHex(0xB80F2E);
+        l.material.opacity = 0.7;
+      } else {
+        l.material.opacity = 0.08;
+      }
+    });
+  } else {
+    edgeLines.forEach(l=>{
+      const fromStd = NODES.find(n=>n.id===l.userData.from)?.standard;
+      const toStd = NODES.find(n=>n.id===l.userData.to)?.standard;
+      l.material.color.setHex(fromStd!==toStd ? 0x007D8C : 0x4F6792);
+      l.material.opacity = fromStd!==toStd ? 0.4 : 0.25;
+    });
+  }
+}
+function hideOverlaps(){ if(overlapMode) showOverlaps(); }
+
+// ─── HUD ───
+function updateHUD(){
+  document.getElementById('hud-docs').textContent = NODES.length;
+  document.getElementById('hud-links').textContent = LINK_COUNT;
+  const bar = document.getElementById('load-bar');
+  bar.style.width = '100%';
+  setTimeout(()=>{
+    document.getElementById('loading').classList.add('fade');
+    setTimeout(()=>document.getElementById('loading').style.display='none', 600);
+  }, 800);
+}
+
+// ─── ANIMATE ───
+function animate(){
+  requestAnimationFrame(animate);
+  clock.v += 0.008;
+
+  if(autoOrbit){
+    orbitAngle += 0.003;
+    camera.position.x = radius*Math.sin(phi)*Math.sin(orbitAngle+theta);
+    camera.position.y = radius*Math.cos(phi);
+    camera.position.z = radius*Math.sin(phi)*Math.cos(orbitAngle+theta);
+    camera.lookAt(0,0,0);
+  }
+
+  // Pulse selected
+  if(selectedNode){
+    const m = nodeMeshes[selectedNode];
+    if(m) m.material.emissiveIntensity = 0.6 + Math.sin(clock.v*4)*0.25;
+  }
+
+  // Gentle float
+  NODES.forEach((node,i)=>{
+    const m = nodeMeshes[node.id];
+    if(m && m.userData.origPos){
+      m.position.y = m.userData.origPos.y + Math.sin(clock.v + i*0.4)*0.3;
+    }
+  });
+
+  renderer.render(scene, camera);
+}
+
+// ─── RESIZE ───
+window.addEventListener('resize', ()=>{
+  camera.aspect = getW()/getH();
+  camera.updateProjectionMatrix();
+  renderer.setSize(getW(), getH());
+});
+
+// ─── LOADING PROGRESS ───
+let prog = 0;
+const progInt = setInterval(()=>{
+  prog = Math.min(95, prog + Math.random()*15);
+  document.getElementById('load-bar').style.width = prog+'%';
+  if(prog>=95) clearInterval(progInt);
+}, 120);
+
+// ─── START ───
+initThree();
+updateCamera();
+animate();
+</script>
+</body>
+</html>
